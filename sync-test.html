@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>หนีบ20 · ทดสอบส่งข้อมูล (ไม่แก้ POS)</title>
+<style>*{box-sizing:border-box}body{font:16px system-ui;margin:0;background:#fff2f8;color:#432435}main{max-width:700px;padding:20px;margin:auto}section{background:white;border:1px solid #e4bdd0;border-radius:14px;padding:18px;margin:14px 0}h1{color:#af2568}button,input{font:inherit;padding:13px;border-radius:10px;border:1px solid #cd8eab}input{width:100%;margin:7px 0}button{background:#ac236b;color:#fff;font-weight:bold;cursor:pointer}button:disabled{opacity:.45}p{line-height:1.6}.muted{font-size:14px;color:#745c69}.ok{color:#176845}.error{color:#af1f40}.nums{font-size:24px;font-weight:bold}</style></head><body>
+<main><h1>หนีบ20 · ทดสอบเชื่อมออนไลน์</h1><section><b>หน้านี้ปลอดภัยต่อข้อมูลเดิม</b><p>อ่านยอดขายจาก Safari เครื่องนี้อย่างเดียว ไม่แก้สต๊อก ไม่สร้างบิล ไม่แก้สถานี และไม่เปลี่ยนหน้า POS ที่พนักงานใช้อยู่</p><p class="muted">ข้อมูลจะถูกส่งขึ้น Firebase เฉพาะเมื่อกด “ส่งข้อมูลทดสอบ” ไปยังเอกสาร <code>posLive/test</code> เท่านั้น ไม่ใช่ยอดขายสดอัตโนมัติ</p></section>
+<section><h2>1. ตรวจข้อมูลในเครื่อง</h2><p id="localStatus">กำลังตรวจสอบ...</p><div id="preview"></div><button id="reload">ตรวจข้อมูลอีกครั้ง</button></section>
+<section><h2>2. ตรวจบัญชี Firebase</h2><p id="loginStatus">กำลังตรวจบัญชี...</p><form id="login" hidden><label>อีเมลพนักงาน<input id="email" type="email" value="nattakan.pick@gmail.com" required autocomplete="username"></label><label>รหัสผ่าน Firebase<input id="pw" type="password" required autocomplete="current-password"></label><button type="submit">เข้าสู่ระบบพนักงาน</button></form><p class="muted">ไม่ต้องส่งรหัสผ่านให้ GP และอย่ากดรีเซ็ตหรือเปลี่ยนบัญชีในหน้า POS เดิม</p></section>
+<section><h2>3. ส่งข้อมูลทดสอบ</h2><button id="send" disabled>ส่งข้อมูลทดสอบไป Firebase</button><p id="result" role="status"></p><p class="muted">หลังส่งสำเร็จ จะแสดงเวลาและยอดที่ส่งไว้ โดยหน้าขายจริงจะยังทำงานแบบเดิม</p></section></main>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import {getFirestore,doc,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+const app=initializeApp({apiKey:"AIzaSyAeWNaILMf1CuJcehpIO8Y2TXhcLmfbdvg",authDomain:"neeb20-d1fc4.firebaseapp.com",projectId:"neeb20-d1fc4",storageBucket:"neeb20-d1fc4.firebasestorage.app",messagingSenderId:"334378188216",appId:"1:334378188216:web:dc9968df50d942c356e34d"});
+const auth=getAuth(app),db=getFirestore(app),KEY='neeb20-12-web-v1',STAFF='z4Wej0FYz4RLVCHTogcT7aiprHK2';
+const F=id=>document.getElementById(id);
+let valid=false,staff=false,busy=false;
+function localDate(t){if(!Number.isFinite(t)||t<=0)return '';let p=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(t));let v=Object.fromEntries(p.map(x=>[x.type,x.value]));return v.year+'-'+v.month+'-'+v.day}
+function num(x){let n=Number(x);return Number.isFinite(n)?n:0}
+function sanitize(s){return String(s??'').replace(/[<>]/g,'').slice(0,70)}
+function summary(){
+  const raw=localStorage.getItem(KEY);
+  if(!raw)throw Error('ไม่พบข้อมูล POS ใน Safari นี้ กรุณาเปิดจาก iPad เครื่องที่ขายจริงและใช้ Safari ปกติ');
+  const d=JSON.parse(raw);
+  if(!Array.isArray(d.s)||!Array.isArray(d.sales)||!Array.isArray(d.inventory))throw Error('รูปแบบข้อมูล POS ไม่ถูกต้อง');
+  const today=localDate(Date.now());
+  const all=[...(Array.isArray(d.archive)?d.archive.flatMap(a=>Array.isArray(a.sales)?a.sales:[]):[]),...d.sales];
+  const sales=all.filter(x=>localDate(num(x.time))===today);
+  const cash=sales.filter(x=>x.payment==='เงินสด').reduce((a,x)=>a+num(x.price),0);
+  const transfer=sales.filter(x=>x.payment==='โอน').reduce((a,x)=>a+num(x.price),0);
+  const total=sales.reduce((a,x)=>a+num(x.price),0);
+  const stations=d.s.slice(0,12).map((s,i)=>({number:i+1,busy:s.end!=null,paused:!!s.paused,end:num(s.end),kind:s.kind==='fringe'?'fringe':'normal',left:num(s.left)}));
+  const lowStock=d.inventory.filter(p=>num(p.qty)<=num(p.low)).slice(0,30).map(p=>({sku:sanitize(p.sku),name:sanitize(p.name),qty:num(p.qty)}));
+  const lastSales=sales.slice(-60).map(x=>({name:sanitize(x.name||(x.kind==='normal'?'หนีบ20':x.kind==='fringe'?'หนีบปอย10':x.kind||'บริการ')),price:num(x.price),payment:sanitize(x.payment||'ไม่ระบุ'),time:num(x.time)}));
+  return {day:today,total:Math.round(total*100)/100,cash:Math.round(cash*100)/100,transfer:Math.round(transfer*100)/100,count:sales.length,sales:lastSales,stations,lowStock,stockItems:d.inventory.length,source:'manual-test',updatedAt:serverTimestamp()};
+}
+function check(){
+try{let d=summary();valid=true;F('localStatus').className='ok';F('localStatus').textContent='พบข้อมูล POS ใน Safari เครื่องนี้แล้ว';F('preview').textContent='วันที่ '+d.day+' | ยอดบันทึกวันนี้ '+d.total.toLocaleString('th-TH')+' บาท | จำนวนรายการ '+d.count+' | สถานี '+d.stations.length+' จุด';}
+catch(e){valid=false;F('localStatus').className='error';F('localStatus').textContent=e.message;F('preview').textContent=''}
+F('send').disabled=!(valid&&staff&&!busy);
+}
+F('reload').onclick=check;
+F('login').onsubmit=async e=>{e.preventDefault();F('loginStatus').textContent='กำลังเข้าสู่ระบบ...';try{await signInWithEmailAndPassword(auth,F('email').value.trim(),F('pw').value)}catch(e){F('loginStatus').textContent='เข้าสู่ระบบไม่สำเร็จ: '+e.code}finally{F('pw').value=''}};
+onAuthStateChanged(auth,u=>{staff=!!u&&u.uid===STAFF;F('login').hidden=!!u;F('loginStatus').textContent=staff?'บัญชีพนักงานพร้อมส่งข้อมูล':u?'พบการเข้าสู่ระบบบัญชีอื่น กรุณาใช้บัญชีพนักงานของร้าน (อย่าเปลี่ยนบัญชีบน iPad โดยไม่พร้อม)':'ยังไม่ได้เข้าสู่ Firebase ด้วยบัญชีพนักงาน';F('loginStatus').className=staff?'ok':'';check()});
+F('send').onclick=async()=>{if(!staff||busy)return;let payload;try{payload=summary()}catch(e){F('result').textContent=e.message;check();return}busy=true;F('send').disabled=true;F('result').textContent='กำลังส่งข้อมูลทดสอบ...';try{await setDoc(doc(db,'posLive','test'),payload);F('result').className='ok';F('result').textContent='ส่งข้อมูลทดสอบสำเร็จ '+new Date().toLocaleString('th-TH')+' | ยอด '+payload.total+' บาท (ไม่กระทบ POS)'}catch(e){F('result').className='error';F('result').textContent='ส่งไม่สำเร็จ: '+e.code+' — '+e.message}finally{busy=false;check()}};
+check();
+</script></body></html>
