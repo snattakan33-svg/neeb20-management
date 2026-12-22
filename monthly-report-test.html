@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'">
+<title>หนีบ20 | รายงานยอดขายรายเดือน (ทดลอง)</title>
+<style>
+:root{color-scheme:light;--pink:#ae2465;--rose:#fff0f7;--ink:#392536;--muted:#735e6c;--line:#efdae5}*{box-sizing:border-box}body{margin:0;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#fff5fa;color:var(--ink)}main{max-width:1000px;margin:auto;padding:20px}header{border-radius:24px;background:linear-gradient(135deg,#a81c62,#db5593);color:#fff;padding:25px;box-shadow:0 8px 25px #d799b852}h1{font-size:clamp(26px,5vw,38px);line-height:1.25;margin:4px 0}h2{margin:0 0 12px;font-size:20px}p{margin:6px 0}.tag{display:inline-block;background:#ffffff2c;border:1px solid #ffffff6a;border-radius:50px;padding:4px 13px;font-size:13px;font-weight:bold}.panel{background:white;padding:18px;margin:16px 0;border:1px solid var(--line);border-radius:19px}.toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.toolbar label{font-weight:700}button,select,.upload{font:inherit;font-weight:600;border-radius:12px;border:1px solid #dda5c2;padding:12px 14px;min-height:48px;background:white;color:var(--pink);cursor:pointer}button{background:var(--pink);border-color:var(--pink);color:white}select{flex:1;max-width:330px;min-width:180px}select:disabled{opacity:.5}.upload input{position:absolute;width:1px;height:1px;opacity:0}.upload:focus-within,button:focus-visible,select:focus-visible{outline:3px solid #dc87b0}.status{background:#eaf8ef;color:#205b3b;padding:10px 12px;border-radius:12px;margin:14px 0 0}.status.error{background:#fff3e2;color:#854c12}.muted,small{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.card{border:1px solid var(--line);border-radius:16px;background:#fff;padding:15px}.card.primary{background:var(--rose);border-color:#eab0cf}.value{display:block;color:var(--pink);font-size:clamp(20px,3vw,30px);line-height:1.25;margin-top:7px;font-weight:800;overflow-wrap:anywhere}.table-scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:15px}th{color:#834366;background:#fcecf5;font-weight:700;white-space:nowrap}td,th{padding:10px 12px;border-bottom:1px solid #f2e4ed}td.num{text-align:right;white-space:nowrap}th.num{text-align:right}tbody tr:last-child td{border-bottom:0}footer{font-size:14px;color:var(--muted);margin:20px 0 30px}section[hidden]{display:none!important}@media(max-width:620px){main{padding:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:12px}.panel{padding:14px}th,td{padding:8px 10px}}@media print{body{background:white}main{padding:0}header{color:var(--ink);background:white;box-shadow:none}.toolbar,.tag,#status{display:none}.panel,.card{break-inside:avoid}}
+</style></head>
+<body><main><header><span class="tag">หน้าทดลอง · อ่านอย่างเดียว</span><h1>หนีบ20 | ยอดขายรายเดือน</h1><p>สรุปจากยอดขายที่บันทึกใน iPad โดยไม่แก้ไขข้อมูลเดิม</p></header>
+<section class="panel"><div class="toolbar"><label for="month">เลือกเดือน</label><select id="month" disabled></select><button id="refresh" type="button">อ่านข้อมูลล่าสุดจาก iPad</button><label class="upload">เปิดไฟล์สำรอง JSON<input id="backup" type="file" accept=".json,application/json"></label></div><p class="status" id="status" role="status">กำลังอ่านข้อมูล...</p><p class="muted"><small>เปิดจาก Safari บน iPad ที่ใช้ระบบขายเดิม หากเปิดจากเครื่องอื่นให้เลือกไฟล์สำรองแทน ข้อมูลไม่ถูกส่งออกจากเครื่อง</small></p></section>
+<section id="report" hidden><div class="grid"><div class="card primary">ยอดขายรวม<strong id="total" class="value">—</strong></div><div class="card">เงินสด<strong id="cash" class="value">—</strong></div><div class="card">โอน / QR<strong id="transfer" class="value">—</strong></div><div class="card">วิธีจ่ายไม่ระบุ / อื่น ๆ<strong id="other" class="value">—</strong></div><div class="card">ค่าคอมตามรายการขาย<strong id="commission" class="value">—</strong></div><div class="card">จำนวนรายการขาย<strong id="count" class="value">—</strong></div></div>
+<section class="panel"><p id="coverage" class="muted"></p><p id="warning" class="muted"></p></section>
+<section class="panel"><h2>ยอดขายแยกบริการ / ประเภท</h2><div class="table-scroll"><table><thead><tr><th>ประเภท</th><th class="num">รายการ</th><th class="num">ยอด (฿)</th><th class="num">คอม (฿)</th></tr></thead><tbody id="groups"></tbody></table></div></section>
+<section class="panel"><h2>ยอดรายวัน</h2><div class="table-scroll"><table><thead><tr><th>วันที่</th><th class="num">รายการ</th><th class="num">สด (฿)</th><th class="num">โอน (฿)</th><th class="num">อื่น ๆ (฿)</th><th class="num">ยอด (฿)</th></tr></thead><tbody id="days"></tbody></table></div></section>
+<section class="panel"><h2>รายละเอียดสินค้าจากสต็อก</h2><div class="table-scroll"><table><thead><tr><th>สินค้า</th><th class="num">รายการขาย</th><th class="num">ยอด (฿)</th></tr></thead><tbody id="items"></tbody></table></div></section>
+<section class="panel"><h2>ค่าคอมตามช่าง (ยอดที่เกิดจากการขาย)</h2><div class="table-scroll"><table><thead><tr><th>ช่าง</th><th class="num">ค่าคอม (฿)</th></tr></thead><tbody id="staff"></tbody></table></div></section></section><footer>แยกจากหน้า POS เดิม · ไม่สร้างหรือลบบิล ไม่ลดสต็อก ไม่แก้เวลา ไม่เชื่อม Firebase · หน้าจอเป็นรายงานจากข้อมูลที่มีอยู่เท่านั้น</footer></main>
+<script>const reportModel=function() {
+const months = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
+const names = {normal:"หนีบ20",fringe:"หนีบปอย10",extra5:"เพิ่มเวลา 5 นาที",wash:"สระ + ไดร์ตรง",straight:"หนีบตรงเพิ่ม",curl:"ม้วนลอนเกาหลี",stylistStraight:"ช่างหนีบ",stylistCurl:"ช่างม้วน",purple:"แชมพูม่วง",massage:"นวดศีรษะ 10 นาที",shampoo:"แชมพูพรีเมียม",premium:"ทรีทเมนต์พรีเมียม",bio:"ทรีทเมนต์ Bio",extensions:"ผมต่อเพิ่ม"};
+const dateFmt = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"});
+const dateKey = t => {
+  if(t===null || t===undefined || t==="" || !Number.isFinite(Number(t)) || Number(t)<=0) return "";
+  const d=new Date(Number(t));if(!Number.isFinite(d.getTime()))return "";
+  const p=Object.fromEntries(dateFmt.formatToParts(d).map(x=>[x.type,x.value]));
+  return p.year+"-"+p.month+"-"+p.day;
+};
+const cents = v => (v===null||v===""||v===undefined||!Number.isFinite(Number(v)))?null:Math.round(Number(v)*100);
+const labelMonth = k => months[Number(k.slice(5))-1]+" "+(Number(k.slice(0,4))+543);
+const read = data => {
+  if(!data || !Array.isArray(data.sales) || (data.archive!==undefined&&!Array.isArray(data.archive))) throw Error("ไฟล์นี้ไม่ใช่ข้อมูลยอดขายของหนีบ20");
+  const all=[];let skipped=0,unknownCommission=0;
+  const archives=data.archive||[];
+  for(const a of archives){if(!a||!Array.isArray(a.sales)){skipped++;continue}all.push(...a.sales)}
+  all.push(...data.sales);
+  const rows=[];
+  for(const s of all){
+    if(!s || typeof s!=="object"){skipped++;continue}
+    const date=dateKey(s.time),price=cents(s.price);
+    if(!date || price===null){skipped++;continue}
+    const commission=cents(s.commission);
+    if(commission===null && s.commission!==undefined && s.commission!==null && s.commission!=="")unknownCommission++;
+    const known = Object.prototype.hasOwnProperty.call(names,s.kind)?names[s.kind]:null;
+    let group=known;
+    if(s.kind==="stock")group="ขายสินค้า";
+    else if(s.kind==="misc")group=String(s.name||"อื่น ๆ");
+    else if(!group)group=String(s.name||s.kind||"ไม่ระบุบริการ");
+    const detail=s.kind==="stock"?String(s.name||s.sku||"ไม่ระบุสินค้า"):null;
+    const pay=s.payment==="เงินสด"?"cash":(["โอน","QR"].includes(s.payment)?"transfer":"other");
+    rows.push({date,price,commission:commission??0,group,detail,pay,stylist:String(s.stylist||"ไม่ระบุช่าง")});
+  }
+  return {rows,skipped,unknownCommission};
+};
+const summarize = (dataset,month) => {
+  const filtered=dataset.rows.filter(r=>r.date.slice(0,7)===month);
+  const total={count:0,price:0,cash:0,transfer:0,other:0,commission:0};
+  const groups=new Map(),days=new Map(),items=new Map(),staff=new Map();
+  const accumulate=(o,r)=>{o.count++;o.price+=r.price;o[r.pay]+=r.price;o.commission+=r.commission;};
+  const add=(map,key,r)=>{if(!map.has(key))map.set(key,{label:key,count:0,price:0,cash:0,transfer:0,other:0,commission:0});accumulate(map.get(key),r)};
+  for(const r of filtered){accumulate(total,r);add(groups,r.group,r);add(days,r.date,r);if(r.detail)add(items,r.detail,r);if(r.commission||r.stylist!=="ไม่ระบุช่าง")add(staff,r.stylist,r)}
+  const sort=m=>[...m.values()].sort((a,b)=>b.price-a.price||a.label.localeCompare(b.label,"th"));
+  return {total,groups:sort(groups),days:[...days.values()].sort((a,b)=>a.label.localeCompare(b.label)),items:sort(items),staff:sort(staff)};
+};
+return {dateKey,labelMonth,read,summarize};
+};(function() {
+"use strict";
+const K='neeb20-12-web-v1', M=reportModel(), F=id=>document.getElementById(id);
+const fmt=n=>(n/100).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2});
+const count=n=>n.toLocaleString('th-TH');
+let dataset=null, source="";
+const current=()=>M.dateKey(Date.now()).slice(0,7);
+function setStatus(message,err=false){F('status').textContent=message;F('status').className=err?'status error':'status'}
+function table(body,rows,format){
+  body.replaceChildren();
+  if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=format.length;td.textContent='ไม่มีรายการ';td.className='muted';tr.append(td);body.append(tr);return}
+  for(const row of rows){const tr=document.createElement('tr');format.forEach((fn,i)=>{const td=document.createElement('td');td.textContent=fn(row);if(i>0)td.className='num';tr.append(td)});body.append(tr)}
+}
+const dateLabel=s=>s.slice(8)+"/"+s.slice(5,7)+"/"+(Number(s.slice(0,4))+543);
+function show(){
+ if(!dataset)return;
+ const month=F('month').value,r=M.summarize(dataset,month),v=r.total;
+ F('total').textContent=fmt(v.price)+' บาท';F('cash').textContent=fmt(v.cash)+' บาท';F('transfer').textContent=fmt(v.transfer)+' บาท';F('other').textContent=fmt(v.other)+' บาท';F('commission').textContent=fmt(v.commission)+' บาท';F('count').textContent=count(v.count)+' รายการ';
+ const src=source==="backup"?"ไฟล์สำรองที่เลือก":"ข้อมูลใน Safari ของเครื่องนี้";
+ F('coverage').textContent=(v.count?'พบรายการขาย '+r.days.length+' วัน ('+dateLabel(r.days[0].label)+' ถึง '+dateLabel(r.days[r.days.length-1].label)+')':'ไม่พบรายการขายที่บันทึกไว้ในเดือนนี้')+' · '+src+' · วันที่ไม่มีรายการอาจเป็นวันหยุดหรือข้อมูลไม่ครบ';
+ const fmtRow=[o=>o.label,o=>count(o.count),o=>fmt(o.price),o=>fmt(o.commission)];
+ table(F('groups'),r.groups,fmtRow);
+ table(F('days'),r.days,[o=>dateLabel(o.label),o=>count(o.count),o=>fmt(o.cash),o=>fmt(o.transfer),o=>fmt(o.other),o=>fmt(o.price)]);
+ table(F('items'),r.items,[o=>o.label,o=>count(o.count),o=>fmt(o.price)]);
+ table(F('staff'),r.staff,[o=>o.label,o=>fmt(o.commission)]);
+ F('warning').textContent=(dataset.skipped?'ข้ามข้อมูลที่อ่านวันที่/ยอดไม่ได้ '+dataset.skipped+' รายการจากทุกเดือน · ':'')+(dataset.unknownCommission?'พบค่าคอมที่อ่านไม่ได้ '+dataset.unknownCommission+' รายการจากทุกเดือน · ':'')+'ยอดนี้คือยอดตามที่ POS บันทึก ไม่ใช่กำไรสุทธิ ไม่รวมค่าแรง ค่าเช่า หรือต้นทุนอื่น';
+ F('report').hidden=false;F('month').disabled=false;
+}
+function loadData(data,from){
+ const next=M.read(data), previous=F('month').value;
+ dataset=next;source=from;
+ const keys=new Set([current(),...dataset.rows.map(r=>r.date.slice(0,7))]);
+ F('month').replaceChildren();
+ for(const k of [...keys].sort().reverse()){const option=document.createElement('option');option.value=k;option.textContent=M.labelMonth(k);F('month').append(option)}
+ F('month').value=keys.has(previous)?previous:keys.has(current())?current():[...keys][0];
+ setStatus((from==='backup'?'เปิดไฟล์สำรองแล้ว (ไม่ได้นำเข้าระบบขาย)':'อ่านข้อมูลจาก Safari เครื่องนี้แล้ว')+' · '+count(dataset.rows.length)+' รายการที่อ่านได้ทุกเดือน');
+ show();
+}
+function reset(){dataset=null;source='';F('report').hidden=true;F('month').disabled=true;F('month').replaceChildren();}
+function local(){
+ try{const raw=localStorage.getItem(K);if(!raw)throw Error('ไม่พบข้อมูล POS ใน Safari นี้ กรุณาเปิดบน iPad เครื่องที่ใช้ขายจริง หรือเลือกไฟล์สำรอง JSON');loadData(JSON.parse(raw),'local')}
+ catch(e){reset();setStatus(e.message||'อ่านข้อมูลไม่ได้',true)}
+}
+F('refresh').addEventListener('click',local);F('month').addEventListener('change',show);
+F('backup').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{loadData(JSON.parse(await file.text()),'backup')}catch(err){reset();setStatus('เปิดไฟล์สำรองไม่ได้: '+err.message,true)}finally{e.target.value=''}});
+local();
+})();</script></body></html>
